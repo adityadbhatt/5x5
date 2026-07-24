@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="5×5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>5×5 Tracker</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div id="rest-timer">
+  <div id="timer-display">00:00</div>
+  <div id="timer-markers">
+    <span class="timer-marker">1:30</span>
+    <span class="timer-marker">3:00</span>
+    <span class="timer-marker">5:00</span>
+  </div>
+  <button id="timer-close">✕</button>
+</div>
+
+<div id="app">
+  <div id="content">
+
+    <!-- Today screen -->
+    <div id="today-screen" class="screen">
+      <div id="sleep-header" style="display:none"></div>
+      <div id="discard-bar">
+        <span class="t-sm">Empty session</span>
+        <button class="settings-btn" id="discard-btn" style="min-height:36px;padding:0 14px;font-size:12px">Discard</button>
+      </div>
+      <div id="workout-banner">
+        <div id="workout-type-label"></div>
+        <div id="workout-type-value"></div>
+      </div>
+      <div id="exercises-container"></div>
+      <button id="start-btn">Start Workout</button>
+      <button id="finish-btn" style="display:none">Finish Workout</button>
+    </div>
+
+    <!-- History screen -->
+    <div id="history-screen" class="screen">
+      <h1 class="screen-title">History</h1>
+    </div>
+
+    <!-- Progress screen -->
+    <div id="progress-screen" class="screen">
+      <h1 class="screen-title">Progress</h1>
+    </div>
+
+    <!-- Settings screen -->
+    <div id="settings-screen" class="screen">
+      <h1 class="screen-title">Settings</h1>
+    </div>
+
+  </div><!-- #content -->
+
+  <!-- Tab bar -->
+  <nav id="tabbar">
+    <button class="tab-btn active" data-tab="today">
+      <span class="tab-icon">▲</span>
+      Today
+    </button>
+    <button class="tab-btn" data-tab="history">
+      <span class="tab-icon">☰</span>
+      History
+    </button>
+    <button class="tab-btn" data-tab="progress">
+      <span class="tab-icon">↗</span>
+      Progress
+    </button>
+    <button class="tab-btn" data-tab="settings">
+      <span class="tab-icon">◎</span>
+      Settings
+    </button>
+  </nav>
+</div><!-- #app -->
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div id="modal-title"></div>
+    <div id="modal-body"></div>
+    <div class="modal-btns">
+      <button class="modal-btn" id="modal-cancel">Cancel</button>
+      <button class="modal-btn primary" id="modal-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="/logic.js"></script>
+<script src="/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
