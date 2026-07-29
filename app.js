@@ -610,43 +610,67 @@ function disconnectWithings() {
 }
 
 function exportData() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `fivex5-export-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const json = JSON.stringify(state, null, 2);
+  // iOS PWA doesn't support a.download — fall back to Web Share API or textarea
+  if (navigator.share) {
+    navigator.share({ title: 'fivex5 export', text: json }).catch(() => {});
+    return;
+  }
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fivex5-export-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch {
+    // Last resort: show JSON in a modal so user can copy
+    const ta = document.createElement('textarea');
+    ta.value = json;
+    ta.style.cssText = 'width:100%;height:200px;background:#111;color:#fff;border:1px solid #333;padding:8px;font-size:11px';
+    document.getElementById('modal-title').textContent = 'Copy your data';
+    document.getElementById('modal-body').innerHTML = '';
+    document.getElementById('modal-body').appendChild(ta);
+    document.getElementById('modal-overlay').classList.add('visible');
+    ta.select();
+  }
 }
 
 function importData() {
-  showModal('Import JSON', 'This will replace ALL current data. This cannot be undone. Continue?', () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = evt => {
-        try {
-          const imported = JSON.parse(evt.target.result);
-          if (imported.version && imported.liftState && imported.sessions) {
-            state = imported;
-            saveState();
-            renderSettings();
-            renderTab('today');
-          } else {
-            alert('Invalid export file.');
-          }
-        } catch {
-          alert('Could not parse JSON file.');
+  // Open file picker directly — must be synchronous with user gesture on iOS
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+  input.onchange = e => {
+    document.body.removeChild(input);
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = evt => {
+      try {
+        const imported = JSON.parse(evt.target.result);
+        if (!imported.version || !imported.liftState || !imported.sessions) {
+          alert('Invalid export file.');
+          return;
         }
-      };
-      reader.readAsText(file);
+        showModal('Replace all data?', `Import ${imported.sessions.length} sessions from "${file.name}"? This cannot be undone.`, () => {
+          state = imported;
+          saveState();
+          renderSettings();
+          renderTab('today');
+        });
+      } catch {
+        alert('Could not parse JSON file.');
+      }
     };
-    input.click();
-  });
+    reader.readAsText(file);
+  };
+  input.click();
 }
 
 // ── Sync ──────────────────────────────────────────────────────────────────────

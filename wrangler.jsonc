@@ -1,11 +1,10 @@
 {
-  // Cloudflare Workers / Pages build config
-  // After creating the KV namespace in the dashboard, paste its ID below
-  // then commit and push — Cloudflare will pick it up on the next deploy.
   "name": "fivex5-tracker",
   "compatibility_date": "2026-07-01",
+  "main": "worker.js",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS"
   },
   "kv_namespaces": [
     {
