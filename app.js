@@ -6,6 +6,7 @@
 
 const STORAGE_KEY = 'fivex5.state';
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+const APP_VERSION = '1.2.0';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -574,6 +575,13 @@ function renderSettings() {
       <button class="settings-btn full" onclick="exportData()">Export JSON</button>
       <button class="settings-btn full" onclick="importData()">Import JSON</button>
       <button class="settings-btn full" onclick="importCSV()">Import StrongLifts CSV</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-row-inline">
+        <span class="t-sm" style="opacity:.4">v${APP_VERSION}</span>
+        <button class="settings-btn" onclick="window.location.reload()">Reload app</button>
+      </div>
     </div>`;
 }
 
