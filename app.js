@@ -651,7 +651,8 @@ function parseStrongLiftsCSV(csvText) {
     'Deadlift': 'deadlift',
   };
 
-  const lines = csvText.trim().split(/\r?\n/);
+  const text = csvText.replace(/^﻿/, ''); // strip UTF-8 BOM if present
+  const lines = text.trim().split(/\r\n|\r|\n/);
   if (lines.length < 2) throw new Error('File is empty');
 
   // Columns (0-indexed):
