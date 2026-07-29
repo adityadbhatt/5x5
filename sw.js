@@ -1,6 +1,6 @@
 // sw.js — service worker, cache-first app shell, network-only for /api/*
 
-const CACHE = 'fivex5-v1';
+const CACHE = 'fivex5-v2';
 const SHELL = [
   '/',
   '/index.html',
