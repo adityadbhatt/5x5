@@ -892,8 +892,9 @@ function closeModal() {
 }
 
 function confirmModal() {
+  const cb = modalCallback;
   closeModal();
-  if (modalCallback) modalCallback();
+  if (cb) cb();
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
