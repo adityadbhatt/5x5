@@ -573,6 +573,7 @@ function renderSettings() {
       <div class="settings-section-title">Data</div>
       <button class="settings-btn full" onclick="exportData()">Export JSON</button>
       <button class="settings-btn full" onclick="importData()">Import JSON</button>
+      <button class="settings-btn full" onclick="importCSV()">Import StrongLifts CSV</button>
     </div>`;
 }
 
@@ -590,6 +591,139 @@ function updateFails(ex, val) {
     state.liftState[ex].fails = f;
     saveState();
   }
+}
+
+function importCSV() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.csv,text/csv';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+  input.onchange = e => {
+    document.body.removeChild(input);
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = evt => {
+      try {
+        const { sessions, lastWeights } = parseStrongLiftsCSV(evt.target.result);
+        if (!sessions.length) { alert('No recognised sessions found in CSV.'); return; }
+        showModal(
+          `Import ${sessions.length} sessions?`,
+          `This will replace all current data with your StrongLifts history. Working weights will be set to your last recorded weights.`,
+          () => {
+            const newState = createInitialState();
+            newState.settings = { ...state.settings }; // keep token + sync url
+            newState.sessions = sessions;
+            // Set liftState to last recorded weights, fails=0
+            for (const [ex, kg] of Object.entries(lastWeights)) {
+              if (newState.liftState[ex]) newState.liftState[ex].weightKg = kg;
+            }
+            state = newState;
+            saveState();
+            renderSettings();
+            switchTab('today');
+          }
+        );
+      } catch (err) {
+        alert('Could not parse CSV: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function parseStrongLiftsCSV(csvText) {
+  const EXERCISE_MAP = {
+    'Squat': 'squat',
+    'Bench Press': 'bench',
+    'Barbell Row': 'row',
+    'Overhead Press': 'ohp',
+    'Deadlift': 'deadlift',
+  };
+
+  const lines = csvText.trim().split(/\r?\n/);
+  if (lines.length < 2) throw new Error('File is empty');
+
+  // Columns (0-indexed):
+  // 0=Date, 1=WorkoutNo, 2=WorkoutName, 5=Exercise
+  // 14=StartTime, 15=EndTime, 16=Notes
+  // 17=Set1Reps, 18=Set1LBS(kg), 19=Set2Reps, 20=Set2LBS ... 25=Set5Reps, 26=Set5LBS
+  // Weights are in kg despite the "LBS" header (user was in metric mode)
+
+  const workoutMap = new Map();
+
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(',');
+    if (cols.length < 18) continue;
+
+    const rawDate    = cols[0].trim();
+    const workoutNum = cols[1].trim();
+    const workoutName = cols[2].trim();
+    const exercise   = cols[5].trim();
+    const startTime  = cols[14].trim();
+    const endTime    = cols[15].trim();
+
+    if (!rawDate || !workoutNum) continue;
+    const exKey = EXERCISE_MAP[exercise];
+    if (!exKey) continue;
+
+    const date = rawDate.replace(/\//g, '-');
+    const key  = `${date}|${workoutNum}`;
+
+    if (!workoutMap.has(key)) {
+      const type = workoutName.includes('A') ? 'A' : 'B';
+      const pad  = t => t.length === 4 ? '0' + t : t; // "9:00" → "09:00"
+      workoutMap.set(key, {
+        id: `sl-${date}-${workoutNum}`,
+        startedAt: `${date}T${startTime ? pad(startTime) : '00:00'}:00.000Z`,
+        closedAt:  `${date}T${endTime   ? pad(endTime)   : '01:00'}:00.000Z`,
+        type,
+        sets: [],
+        sleep: null,
+      });
+    }
+
+    const session = workoutMap.get(key);
+
+    for (let setNo = 1; setNo <= 5; setNo++) {
+      const repsIdx = 15 + setNo * 2; // 17,19,21,23,25
+      const wgtIdx  = 16 + setNo * 2; // 18,20,22,24,26
+      if (wgtIdx >= cols.length) break;
+
+      const wgtStr  = cols[wgtIdx]?.trim();
+      const repsStr = cols[repsIdx]?.trim();
+      if (!wgtStr) break;
+
+      const weightKg  = parseFloat(wgtStr);
+      if (isNaN(weightKg) || weightKg <= 0) break;
+      const actualReps = repsStr ? parseInt(repsStr, 10) : 0;
+
+      session.sets.push({
+        exercise: exKey,
+        setNo,
+        targetReps: 5,
+        actualReps: isNaN(actualReps) ? 0 : actualReps,
+        weightKg,
+      });
+
+      if (exKey === 'deadlift') break; // 1×5 only
+    }
+  }
+
+  const sessions = Array.from(workoutMap.values())
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+
+  // Last recorded weight per exercise (to seed liftState)
+  const lastWeights = {};
+  for (const s of sessions) {
+    for (const set of s.sets) {
+      lastWeights[set.exercise] = set.weightKg;
+    }
+  }
+
+  return { sessions, lastWeights };
 }
 
 function manualSync() {
